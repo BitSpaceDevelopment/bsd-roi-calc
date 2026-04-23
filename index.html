@@ -1,0 +1,1762 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>XR Training ROI Calculator — BSD XR</title>
+  <meta name="description" content="Calculate the measurable business impact of extended reality workforce training. Quantify savings across training costs, productivity, and workplace safety." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
+  <script>
+    try {
+      if (localStorage.getItem('bsdxr-theme') === 'light')
+        document.documentElement.classList.add('light');
+    } catch(e) {}
+  </script>
+  <style>
+    /* ── CSS custom properties ──────────────────────────────────────────── */
+    :root {
+      --color-background:   10 10 10;
+      --color-surface:      17 17 17;
+      --color-surface-2:    24 24 24;
+      --color-border:       34 34 34;
+      --color-border-light: 51 51 51;
+      --color-text:         229 229 229;
+      --color-muted:        102 102 102;
+      --color-accent:       255 255 255;
+    }
+    :root.light {
+      --color-background:   238 238 238;
+      --color-surface:      228 228 228;
+      --color-surface-2:    218 218 218;
+      --color-border:       204 204 204;
+      --color-border-light: 187 187 187;
+      --color-text:         17 17 17;
+      --color-muted:        119 119 119;
+      --color-accent:       27 79 216;
+    }
+
+    /* ── Reset & base ───────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Space Mono', monospace;
+      background-color: rgb(var(--color-background));
+      color: rgb(var(--color-text));
+      font-size: 15px;
+      line-height: 1.6;
+      transition: background-color .25s, color .25s;
+      overflow-x: hidden;
+    }
+    a { color: rgb(var(--color-accent)); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* ── Layout ─────────────────────────────────────────────────────────── */
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 32px;
+    }
+    .section {
+      padding: 72px 0;
+      border-top: 1px solid rgb(var(--color-border));
+    }
+    .section-label {
+      font-size: 12px;
+      letter-spacing: .25em;
+      text-transform: uppercase;
+      color: rgb(var(--color-muted));
+      margin-bottom: 6px;
+    }
+    .section-title {
+      font-size: 30px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .12em;
+      margin-bottom: 8px;
+      line-height: 1.1;
+    }
+    .section-desc {
+      font-size: 13px;
+      color: rgb(var(--color-muted));
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      max-width: 560px;
+      margin-bottom: 36px;
+    }
+
+    /* ── Nav ────────────────────────────────────────────────────────────── */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background-color: rgb(var(--color-background) / .96);
+      border-bottom: 1px solid rgb(var(--color-border));
+      backdrop-filter: blur(8px);
+      transition: background-color .25s;
+    }
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 52px;
+    }
+    .nav-logo img { height: 22px; display: block; }
+    .nav-right { display: flex; align-items: center; gap: 12px; }
+    .nav-label {
+      font-size: 11px;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+      color: rgb(var(--color-muted));
+      border-left: 1px solid rgb(var(--color-border));
+      padding-left: 12px;
+    }
+    .theme-btn {
+      background: none;
+      border: 1px solid rgb(var(--color-border));
+      color: rgb(var(--color-muted));
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+      padding: 5px 12px;
+      cursor: pointer;
+      transition: border-color .15s, color .15s;
+    }
+    .theme-btn:hover {
+      border-color: rgb(var(--color-border-light));
+      color: rgb(var(--color-text));
+    }
+
+    /* ── Hero ───────────────────────────────────────────────────────────── */
+    #hero {
+      padding: 80px 0 72px;
+      border-top: none;
+    }
+    .hero-eyebrow {
+      font-size: 12px;
+      letter-spacing: .28em;
+      text-transform: uppercase;
+      color: rgb(var(--color-muted));
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .hero-eyebrow::before {
+      content: '';
+      display: block;
+      width: 24px;
+      height: 1px;
+      background: rgb(var(--color-muted));
+    }
+    .hero-title {
+      font-size: clamp(28px, 5vw, 52px);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      line-height: 1.05;
+      margin-bottom: 24px;
+      max-width: 700px;
+    }
+    .hero-title span {
+      color: rgb(var(--color-muted));
+    }
+    .hero-desc {
+      font-size: 13px;
+      color: rgb(var(--color-muted));
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      max-width: 480px;
+      line-height: 1.8;
+      margin-bottom: 48px;
+    }
+    .hero-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border: 1px solid rgb(var(--color-border));
+      max-width: 680px;
+    }
+    .hero-stat {
+      padding: 20px 24px;
+      border-right: 1px solid rgb(var(--color-border));
+    }
+    .hero-stat:last-child { border-right: none; }
+    .hero-stat-value {
+      font-size: 34px;
+      font-weight: 700;
+      letter-spacing: .04em;
+      color: #4ade80;
+      margin-bottom: 4px;
+      line-height: 1;
+    }
+    .hero-stat-label {
+      font-size: 12px;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      color: rgb(var(--color-muted));
+      line-height: 1.5;
+    }
+    .hero-stat-source {
+      font-size: 11px;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: rgb(var(--color-muted) / .6);
+      margin-top: 6px;
+    }
+
+    /* ── Step label ─────────────────────────────────────────────────────── */
+    .step-header {
+      display: flex;
+      align-items: baseline;
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .step-num {
+      font-size: 11px;
+      letter-spacing: .28em;
+      text-transform: uppercase;
+      color: rgb(var(--color-muted));
+      border: 1px solid rgb(var(--color-border));
+      padding: 3px 8px;
+      flex-shrink: 0;
+    }
+    .step-title {
+      font-size: 24px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .1em;
+    }
+
+    /* ── Industry selector ──────────────────────────────────────────────── */
+    .industry-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1px;
+      background: rgb(var(--color-border));
+      border: 1px solid rgb(var(--color-border));
+      margin-bottom: 12px;
+    }
+    .industry-btn {
+      background: rgb(var(--color-surface));
+      border: none;
+      padding: 20px 20px 18px;
+      cursor: pointer;
+      font-family: 'Space Mono', monospace;
+      text-align: left;
+      transition: background .15s;
+      position: relative;
+    }
+    .industry-btn:hover { background: rgb(var(--color-surface-2)); }
+    .industry-btn.active { background: rgb(var(--color-surface-2)); }
+    .industry-btn.active::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: rgb(var(--color-accent));
+    }
+    .industry-icon {
+      font-size: 18px;
+      margin-bottom: 10px;
+      display: block;
+      filter: grayscale(1);
+      opacity: .5;
+      transition: opacity .15s, filter .15s;
+    }
+    .industry-btn.active .industry-icon,
+    .industry-btn:hover .industry-icon {
+      filter: grayscale(0);
+      opacity: 1;
+    }
+    .industry-name {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: rgb(var(--color-text));
+      display: block;
+      margin-bottom: 4px;
+    }
+    .industry-desc {
+      font-size: 11px;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: rgb(var(--color-muted));
+      display: block;
+    }
+    .industry-note {
+      font-size: 12px;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: rgb(var(--color-muted));
+      padding: 8px 0 0;
+    }
+
+    /* ── Configuration inputs ───────────────────────────────────────────── */
+    .config-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1px;
+      background: rgb(var(--color-border));
+      border: 1px solid rgb(var(--color-border));
+    }
+    .config-group {
+      background: rgb(var(--color-surface));
+      padding: 24px 28px;
+    }
+    .config-group-title {
+      font-size: 12px;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+      color: rgb(var(--color-muted));
+      padding-bottom: 16px;
+      border-bottom: 1px solid rgb(var(--color-border));
+      margin-bottom: 20px;
+    }
+    .input-row {
+      margin-bottom: 20px;
+    }
+    .input-row:last-child { margin-bottom: 0; }
+    .input-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 10px;
+    }
+    .input-label-text {
+      font-size: 12px;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: rgb(var(--color-text));
+    }
+    .input-label-hint {
+      font-size: 11px;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: rgb(var(--color-muted));
+    }
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .slider-wrap {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 1px;
+      background: rgb(var(--color-border-light));
+      outline: none;
+      cursor: pointer;
+      margin: 8px 0;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 12px;
+      height: 12px;
+      background: rgb(var(--color-accent));
+      cursor: pointer;
+      border: none;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 12px;
+      height: 12px;
+      background: rgb(var(--color-accent));
+      cursor: pointer;
+      border: none;
+      border-radius: 0;
+    }
+    .slider-input {
+      width: 96px;
+      background: rgb(var(--color-surface-2));
+      border: 1px solid rgb(var(--color-border));
+      color: rgb(var(--color-text));
+      font-family: 'Space Mono', monospace;
+      font-size: 13px;
+      letter-spacing: .06em;
+      padding: 5px 8px;
+      outline: none;
+      text-align: right;
+      transition: border-color .15s;
+      -moz-appearance: textfield;
+    }
+    .slider-input:focus { border-color: rgb(var(--color-border-light)); }
+    .slider-input::-webkit-outer-spin-button,
+    .slider-input::-webkit-inner-spin-button { -webkit-appearance: none; }
+    .input-prefix {
+      font-size: 10px;
+      color: rgb(var(--color-muted));
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      flex-shrink: 0;
+      width: 16px;
+      text-align: right;
+    }
+
+    /* improvement badges */
+    .improvement-badges {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid rgb(var(--color-border));
+    }
+    .improvement-badge {
+      font-size: 12px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border: 1px solid #166534;
+      color: #4ade80;
+    }
+
+    /* ── Results panel ──────────────────────────────────────────────────── */
+    #results {
+      padding-top: 72px;
+    }
+    .results-headline {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr;
+      gap: 1px;
+      background: rgb(var(--color-border));
+      border: 1px solid rgb(var(--color-border));
+      margin-bottom: 1px;
+    }
+    .metric-card {
+      background: rgb(var(--color-surface));
+      padding: 28px 28px 24px;
+      transition: background .15s;
+    }
+    .metric-card-primary { background: rgb(var(--color-surface-2)); }
+    .metric-label {
+      font-size: 12px;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: rgb(var(--color-muted));
+      margin-bottom: 12px;
+    }
+    .metric-value {
+      font-size: 38px;
+      font-weight: 700;
+      letter-spacing: .04em;
+      line-height: 1;
+      color: #4ade80;
+      margin-bottom: 6px;
+      transition: color .2s;
+    }
+    .metric-value.neutral { color: rgb(var(--color-text)); }
+    .metric-value.accent-col { color: rgb(var(--color-accent)); }
+    .metric-sub {
+      font-size: 11px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: rgb(var(--color-muted));
+    }
+
+    /* breakdown table */
+    .breakdown-table {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      background: rgb(var(--color-border));
+      border: 1px solid rgb(var(--color-border));
+      margin-bottom: 1px;
+    }
+    .breakdown-row {
+      display: grid;
+      grid-template-columns: 28px 1fr 160px 180px;
+      align-items: center;
+      gap: 16px;
+      padding: 14px 20px;
+      background: rgb(var(--color-surface));
+      transition: background .15s;
+    }
+    .breakdown-row:hover { background: rgb(var(--color-surface-2)); }
+    .breakdown-row.header {
+      padding: 10px 20px;
+      background: rgb(var(--color-surface-2));
+    }
+    .breakdown-row.header:hover { background: rgb(var(--color-surface-2)); }
+    .breakdown-row.total-row {
+      background: rgb(var(--color-surface-2));
+      border-top: 1px solid rgb(var(--color-border-light));
+    }
+    .breakdown-icon {
+      font-size: 16px;
+      text-align: center;
+    }
+    .breakdown-name {
+      font-size: 13px;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: rgb(var(--color-text));
+    }
+    .breakdown-name.muted-text {
+      color: rgb(var(--color-muted));
+      font-size: 11px;
+      letter-spacing: .16em;
+    }
+    .breakdown-bar-wrap {
+      height: 6px;
+      background: rgb(var(--color-border));
+      position: relative;
+      overflow: hidden;
+    }
+    .breakdown-bar-fill {
+      position: absolute;
+      top: 0; left: 0; bottom: 0;
+      background: #4ade80;
+      transition: width .4s cubic-bezier(.4,0,.2,1);
+    }
+    .breakdown-bar-fill.accent { background: rgb(var(--color-accent)); }
+    .breakdown-amount {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: #4ade80;
+      text-align: right;
+    }
+    .breakdown-amount.muted-text {
+      color: rgb(var(--color-muted));
+      font-weight: 400;
+      font-size: 12px;
+    }
+    .breakdown-amount.total { font-size: 17px; }
+
+    /* 5-year projection */
+    .projection-table {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      background: rgb(var(--color-border));
+      border: 1px solid rgb(var(--color-border));
+      margin-bottom: 1px;
+    }
+    .projection-row {
+      display: grid;
+      grid-template-columns: 80px 1fr 1fr 1fr;
+      align-items: center;
+      gap: 16px;
+      padding: 12px 20px;
+      background: rgb(var(--color-surface));
+      transition: background .15s;
+    }
+    .projection-row:hover { background: rgb(var(--color-surface-2)); }
+    .projection-row.header {
+      background: rgb(var(--color-surface-2));
+      padding: 8px 20px;
+    }
+    .projection-row.header:hover { background: rgb(var(--color-surface-2)); }
+    .proj-year {
+      font-size: 13px;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      font-weight: 700;
+      color: rgb(var(--color-text));
+    }
+    .proj-cell {
+      font-size: 13px;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: rgb(var(--color-text));
+      text-align: right;
+    }
+    .proj-cell.header-cell {
+      font-size: 11px;
+      letter-spacing: .16em;
+      color: rgb(var(--color-muted));
+    }
+    .proj-cell.positive { color: #4ade80; font-weight: 700; }
+    .proj-cell.negative { color: rgb(var(--color-muted)); }
+
+    /* comparison bars */
+    .comparison-section {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1px;
+      background: rgb(var(--color-border));
+      border: 1px solid rgb(var(--color-border));
+      margin-bottom: 1px;
+    }
+    .comparison-col {
+      background: rgb(var(--color-surface));
+      padding: 24px 24px 20px;
+    }
+    .comparison-col-title {
+      font-size: 12px;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      color: rgb(var(--color-muted));
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgb(var(--color-border));
+    }
+    .comparison-bar-row {
+      margin-bottom: 12px;
+    }
+    .comparison-bar-label {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 5px;
+    }
+    .comparison-bar-name {
+      font-size: 12px;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: rgb(var(--color-muted));
+    }
+    .comparison-bar-val {
+      font-size: 12px;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: rgb(var(--color-text));
+      font-weight: 700;
+    }
+    .comparison-bar-track {
+      height: 4px;
+      background: rgb(var(--color-border));
+      position: relative;
+      overflow: hidden;
+    }
+    .comparison-bar-fill-trad {
+      position: absolute;
+      top: 0; left: 0; bottom: 0;
+      background: rgb(var(--color-muted) / .4);
+      transition: width .5s cubic-bezier(.4,0,.2,1);
+    }
+    .comparison-bar-fill-xr {
+      position: absolute;
+      top: 0; left: 0; bottom: 0;
+      background: #4ade80;
+      transition: width .5s cubic-bezier(.4,0,.2,1);
+    }
+    .comparison-total {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding-top: 12px;
+      border-top: 1px solid rgb(var(--color-border));
+      margin-top: 4px;
+    }
+    .comparison-total-label {
+      font-size: 12px;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      color: rgb(var(--color-muted));
+    }
+    .comparison-total-value {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: .06em;
+    }
+    .comparison-total-value.trad-val { color: rgb(var(--color-muted)); }
+    .comparison-total-value.xr-val { color: #4ade80; }
+
+    /* savings callout */
+    .savings-callout {
+      background: rgb(var(--color-surface-2));
+      border: 1px solid rgb(var(--color-border));
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1px;
+    }
+    .savings-callout-label {
+      font-size: 12px;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      color: rgb(var(--color-muted));
+    }
+    .savings-callout-value {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: .06em;
+      color: #4ade80;
+    }
+    .savings-callout-desc {
+      font-size: 12px;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: rgb(var(--color-muted));
+      text-align: right;
+    }
+
+    /* methodology */
+    .methodology-toggle {
+      background: none;
+      border: none;
+      border-top: 1px solid rgb(var(--color-border));
+      width: 100%;
+      padding: 14px 20px;
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: rgb(var(--color-muted));
+      cursor: pointer;
+      text-align: left;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgb(var(--color-surface));
+      transition: background .15s, color .15s;
+    }
+    .methodology-toggle:hover {
+      background: rgb(var(--color-surface-2));
+      color: rgb(var(--color-text));
+    }
+    .methodology-panel {
+      display: none;
+      background: rgb(var(--color-surface));
+      border-top: 1px solid rgb(var(--color-border));
+      padding: 20px 24px;
+    }
+    .methodology-panel.open { display: block; }
+    .methodology-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 1px;
+      background: rgb(var(--color-border));
+      border: 1px solid rgb(var(--color-border));
+      margin-top: 16px;
+    }
+    .methodology-item {
+      background: rgb(var(--color-surface-2));
+      padding: 16px 18px;
+    }
+    .methodology-item-title {
+      font-size: 12px;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      color: rgb(var(--color-text));
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .methodology-item-formula {
+      font-size: 11px;
+      letter-spacing: .06em;
+      color: rgb(var(--color-muted));
+      line-height: 1.8;
+    }
+    .formula-hl { color: #4ade80; }
+
+    /* sources */
+    .sources-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    .source-badge {
+      font-size: 11px;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      border: 1px solid rgb(var(--color-border));
+      color: rgb(var(--color-muted));
+      padding: 3px 8px;
+    }
+
+    /* ── CTA section ────────────────────────────────────────────────────── */
+    #cta {
+      padding: 80px 0;
+      border-top: 1px solid rgb(var(--color-border));
+    }
+    .cta-inner {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 48px;
+      align-items: center;
+    }
+    .cta-title {
+      font-size: 28px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .1em;
+      line-height: 1.1;
+      margin-bottom: 16px;
+    }
+    .cta-desc {
+      font-size: 11px;
+      color: rgb(var(--color-muted));
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      line-height: 1.8;
+      margin-bottom: 28px;
+    }
+    .cta-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn {
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      padding: 10px 20px;
+      border: 1px solid;
+      cursor: pointer;
+      background: none;
+      transition: all .15s;
+      display: inline-block;
+      text-decoration: none;
+    }
+    .btn-primary {
+      border-color: rgb(var(--color-accent));
+      color: rgb(var(--color-accent));
+    }
+    .btn-primary:hover {
+      background: rgb(var(--color-accent));
+      color: rgb(var(--color-background));
+      text-decoration: none;
+    }
+    .btn-ghost {
+      border-color: rgb(var(--color-border));
+      color: rgb(var(--color-muted));
+    }
+    .btn-ghost:hover {
+      border-color: rgb(var(--color-border-light));
+      color: rgb(var(--color-text));
+      text-decoration: none;
+    }
+    .cta-stats {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .cta-stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 20px;
+      background: rgb(var(--color-surface));
+      border: 1px solid rgb(var(--color-border));
+      margin-bottom: 1px;
+    }
+    .cta-stat-label {
+      font-size: 9px;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      color: rgb(var(--color-muted));
+    }
+    .cta-stat-value {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: rgb(var(--color-text));
+    }
+
+    /* ── Footer ─────────────────────────────────────────────────────────── */
+    footer {
+      border-top: 1px solid rgb(var(--color-border));
+      padding: 32px 0;
+    }
+    .footer-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .footer-text {
+      font-size: 9px;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      color: rgb(var(--color-muted));
+    }
+    .footer-links {
+      display: flex;
+      gap: 20px;
+    }
+    .footer-links a {
+      font-size: 9px;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      color: rgb(var(--color-muted));
+      text-decoration: none;
+      transition: color .15s;
+    }
+    .footer-links a:hover { color: rgb(var(--color-text)); }
+    .footer-disclaimer {
+      width: 100%;
+      font-size: 8px;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: rgb(var(--color-muted) / .6);
+      line-height: 1.7;
+      margin-top: 8px;
+      padding-top: 12px;
+      border-top: 1px solid rgb(var(--color-border));
+    }
+
+    /* ── Responsive ─────────────────────────────────────────────────────── */
+    @media (max-width: 860px) {
+      .container { padding: 0 20px; }
+      .industry-grid { grid-template-columns: repeat(2, 1fr); }
+      .config-grid { grid-template-columns: 1fr; }
+      .results-headline { grid-template-columns: 1fr 1fr; }
+      .results-headline .metric-card-primary { grid-column: 1 / -1; }
+      .breakdown-row { grid-template-columns: 28px 1fr 120px; }
+      .breakdown-bar-wrap { display: none; }
+      .projection-row { grid-template-columns: 64px 1fr 1fr 1fr; gap: 8px; }
+      .comparison-section { grid-template-columns: 1fr; }
+      .cta-inner { grid-template-columns: 1fr; }
+      .methodology-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .hero-stats { grid-template-columns: 1fr; }
+      .hero-stat { border-right: none; border-bottom: 1px solid rgb(var(--color-border)); }
+      .hero-stat:last-child { border-bottom: none; }
+      .industry-grid { grid-template-columns: 1fr 1fr; }
+      .results-headline { grid-template-columns: 1fr; }
+      .metric-value { font-size: 30px; }
+      .nav-label { display: none; }
+      .projection-row { grid-template-columns: 48px 1fr 1fr; }
+      .projection-row .proj-cell:nth-child(3) { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ── Navigation ──────────────────────────────────────────────────── -->
+  <nav>
+    <div class="container">
+      <div class="nav-inner">
+        <div class="nav-logo">
+          <img id="nav-logo" src="branding/logo-dark.png" alt="BSD XR" />
+        </div>
+        <div class="nav-right">
+          <span class="nav-label">ROI Calculator</span>
+          <button class="theme-btn" id="theme-btn">◑ Light</button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ── Hero ────────────────────────────────────────────────────────── -->
+  <section id="hero">
+    <div class="container">
+      <div class="hero-eyebrow">BSD XR — Immersive Technology Experts</div>
+      <h1 class="hero-title">
+        XR Workforce Training<br />
+        <span>ROI Calculator</span>
+      </h1>
+      <p class="hero-desc">
+        Quantify the business impact of extended reality training. Calculate
+        measurable returns across training cost reduction, workforce productivity,
+        and workplace safety improvement.
+      </p>
+      <div class="hero-stats">
+        <div class="hero-stat">
+          <div class="hero-stat-value">4×</div>
+          <div class="hero-stat-label">Faster time<br />to competency</div>
+          <div class="hero-stat-source">PwC, 2020</div>
+        </div>
+        <div class="hero-stat">
+          <div class="hero-stat-value">40–70%</div>
+          <div class="hero-stat-label">Training cost<br />reduction</div>
+          <div class="hero-stat-source">ATD Research, 2022</div>
+        </div>
+        <div class="hero-stat">
+          <div class="hero-stat-value">275%</div>
+          <div class="hero-stat-label">Improvement in<br />learner confidence</div>
+          <div class="hero-stat-source">PwC, 2020</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Step 1: Industry ─────────────────────────────────────────────── -->
+  <section id="step-industry" class="section">
+    <div class="container">
+      <div class="step-header">
+        <span class="step-num">Step 01</span>
+        <h2 class="step-title">Select Your Industry</h2>
+      </div>
+      <p class="section-desc">
+        Each industry uses validated benchmarks for training costs, incident rates, and XR improvement rates.
+        Defaults are pre-populated — adjust in step 2.
+      </p>
+      <div class="industry-grid" id="industry-grid">
+        <!-- rendered by JS -->
+      </div>
+      <div class="industry-note" id="industry-note"></div>
+    </div>
+  </section>
+
+  <!-- ── Step 2: Configure ────────────────────────────────────────────── -->
+  <section id="step-config" class="section">
+    <div class="container">
+      <div class="step-header">
+        <span class="step-num">Step 02</span>
+        <h2 class="step-title">Configure Your Organisation</h2>
+      </div>
+      <p class="section-desc">
+        Adjust the inputs to match your organisation. All values are editable — enter exact figures or use the sliders.
+      </p>
+      <div class="config-grid">
+
+        <!-- Workforce -->
+        <div class="config-group">
+          <div class="config-group-title">Workforce Parameters</div>
+
+          <div class="input-row">
+            <div class="input-label">
+              <span class="input-label-text">Employees to Train</span>
+              <span class="input-label-hint">headcount</span>
+            </div>
+            <div class="slider-row">
+              <div class="slider-wrap">
+                <input type="range" id="s-employees" min="10" max="2000" step="10" value="150" />
+              </div>
+              <input type="number" class="slider-input" id="i-employees" value="150" min="10" max="9999" />
+            </div>
+          </div>
+
+          <div class="input-row">
+            <div class="input-label">
+              <span class="input-label-text">Average Hourly Wage</span>
+              <span class="input-label-hint">per employee</span>
+            </div>
+            <div class="slider-row">
+              <span class="input-prefix">$</span>
+              <div class="slider-wrap">
+                <input type="range" id="s-wage" min="15" max="120" step="1" value="32" />
+              </div>
+              <input type="number" class="slider-input" id="i-wage" value="32" min="1" max="999" />
+            </div>
+          </div>
+
+          <div class="input-row">
+            <div class="input-label">
+              <span class="input-label-text">Training Hours / Employee / Year</span>
+              <span class="input-label-hint">annual hours</span>
+            </div>
+            <div class="slider-row">
+              <div class="slider-wrap">
+                <input type="range" id="s-hours" min="10" max="400" step="5" value="100" />
+              </div>
+              <input type="number" class="slider-input" id="i-hours" value="100" min="1" max="9999" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Training costs -->
+        <div class="config-group">
+          <div class="config-group-title">Training Program Costs</div>
+
+          <div class="input-row">
+            <div class="input-label">
+              <span class="input-label-text">Training Cost / Employee / Year</span>
+              <span class="input-label-hint">direct cost</span>
+            </div>
+            <div class="slider-row">
+              <span class="input-prefix">$</span>
+              <div class="slider-wrap">
+                <input type="range" id="s-traincost" min="500" max="25000" step="100" value="4000" />
+              </div>
+              <input type="number" class="slider-input" id="i-traincost" value="4000" min="0" max="999999" />
+            </div>
+          </div>
+
+          <div class="input-row">
+            <div class="input-label">
+              <span class="input-label-text">Incidents / 100 Employees / Year</span>
+              <span class="input-label-hint">incident rate</span>
+            </div>
+            <div class="slider-row">
+              <div class="slider-wrap">
+                <input type="range" id="s-incrate" min="0.1" max="12" step="0.1" value="3.0" />
+              </div>
+              <input type="number" class="slider-input" id="i-incrate" value="3.0" min="0" max="99" step="0.1" />
+            </div>
+          </div>
+
+          <div class="input-row">
+            <div class="input-label">
+              <span class="input-label-text">Average Incident Cost</span>
+              <span class="input-label-hint">all-in cost</span>
+            </div>
+            <div class="slider-row">
+              <span class="input-prefix">$</span>
+              <div class="slider-wrap">
+                <input type="range" id="s-inccost" min="5000" max="250000" step="1000" value="35000" />
+              </div>
+              <input type="number" class="slider-input" id="i-inccost" value="35000" min="0" max="9999999" />
+            </div>
+          </div>
+        </div>
+
+        <!-- XR Investment — full width -->
+        <div class="config-group" style="grid-column: 1 / -1;">
+          <div class="config-group-title">XR Platform Investment — Year 1 Only</div>
+
+          <div class="input-row" style="max-width: 600px;">
+            <div class="input-label">
+              <span class="input-label-text">Estimated XR Investment</span>
+              <span class="input-label-hint">hardware · content · license</span>
+            </div>
+            <div class="slider-row">
+              <span class="input-prefix">$</span>
+              <div class="slider-wrap">
+                <input type="range" id="s-invest" min="25000" max="1000000" step="5000" value="150000" />
+              </div>
+              <input type="number" class="slider-input" id="i-invest" value="150000" min="0" max="9999999" style="width: 120px;" />
+            </div>
+          </div>
+
+          <div class="improvement-badges" id="improvement-badges">
+            <!-- rendered by JS based on selected industry -->
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Step 3: Results ──────────────────────────────────────────────── -->
+  <section id="results" class="section">
+    <div class="container">
+      <div class="step-header">
+        <span class="step-num">Step 03</span>
+        <h2 class="step-title">Your ROI Results</h2>
+      </div>
+
+      <!-- Headline metrics -->
+      <div class="results-headline">
+        <div class="metric-card metric-card-primary">
+          <div class="metric-label">Total Annual Value</div>
+          <div class="metric-value" id="m-total">$0</div>
+          <div class="metric-sub">Estimated annual benefit from XR training adoption</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">First-Year ROI</div>
+          <div class="metric-value accent-col" id="m-roi">0%</div>
+          <div class="metric-sub">Return on XR investment, year one</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Payback Period</div>
+          <div class="metric-value neutral" id="m-payback">0 mo</div>
+          <div class="metric-sub">Months to full investment recovery</div>
+        </div>
+      </div>
+
+      <!-- Savings breakdown -->
+      <div class="breakdown-table">
+        <div class="breakdown-row header">
+          <div></div>
+          <div class="breakdown-name muted-text">Category</div>
+          <div class="breakdown-name muted-text">Proportion</div>
+          <div class="breakdown-amount muted-text">Annual Savings</div>
+        </div>
+        <div class="breakdown-row">
+          <div class="breakdown-icon">📚</div>
+          <div>
+            <div class="breakdown-name">Training Cost Reduction</div>
+            <div class="breakdown-name muted-text" style="margin-top:2px; font-size:8px;" id="bd-train-pct"></div>
+          </div>
+          <div class="breakdown-bar-wrap">
+            <div class="breakdown-bar-fill" id="bar-train" style="width:0%"></div>
+          </div>
+          <div class="breakdown-amount" id="bd-train">$0</div>
+        </div>
+        <div class="breakdown-row">
+          <div class="breakdown-icon">⚡</div>
+          <div>
+            <div class="breakdown-name">Productivity Recovery</div>
+            <div class="breakdown-name muted-text" style="margin-top:2px; font-size:8px;" id="bd-prod-pct"></div>
+          </div>
+          <div class="breakdown-bar-wrap">
+            <div class="breakdown-bar-fill" id="bar-prod" style="width:0%"></div>
+          </div>
+          <div class="breakdown-amount" id="bd-prod">$0</div>
+        </div>
+        <div class="breakdown-row">
+          <div class="breakdown-icon">🛡</div>
+          <div>
+            <div class="breakdown-name">Safety & Incident Prevention</div>
+            <div class="breakdown-name muted-text" style="margin-top:2px; font-size:8px;" id="bd-safe-pct"></div>
+          </div>
+          <div class="breakdown-bar-wrap">
+            <div class="breakdown-bar-fill" id="bar-safe" style="width:0%"></div>
+          </div>
+          <div class="breakdown-amount" id="bd-safe">$0</div>
+        </div>
+        <div class="breakdown-row total-row">
+          <div></div>
+          <div class="breakdown-name" style="font-weight:700;">Total Annual Value</div>
+          <div class="breakdown-bar-wrap">
+            <div class="breakdown-bar-fill accent" style="width:100%"></div>
+          </div>
+          <div class="breakdown-amount total" id="bd-total">$0</div>
+        </div>
+      </div>
+
+      <!-- 5-year projection -->
+      <div style="margin-top: 32px; margin-bottom: 8px;">
+        <div class="section-label">5-Year Value Projection</div>
+      </div>
+      <div class="projection-table">
+        <div class="projection-row header">
+          <div class="proj-year muted-text" style="font-weight:400;font-size:9px;letter-spacing:.2em;">Year</div>
+          <div class="proj-cell header-cell" style="text-align:right;">Annual Value</div>
+          <div class="proj-cell header-cell" style="text-align:right;">Cumulative</div>
+          <div class="proj-cell header-cell" style="text-align:right;">Net vs Investment</div>
+        </div>
+        <div id="projection-rows">
+          <!-- rendered by JS -->
+        </div>
+      </div>
+
+      <!-- 5yr comparison -->
+      <div style="margin-top: 32px; margin-bottom: 8px;">
+        <div class="section-label">5-Year Cost Comparison — Traditional vs XR Training</div>
+      </div>
+      <div class="comparison-section">
+        <div class="comparison-col">
+          <div class="comparison-col-title">Traditional Training — 5yr Total</div>
+          <div class="comparison-bar-row">
+            <div class="comparison-bar-label">
+              <span class="comparison-bar-name">Direct Training Costs</span>
+              <span class="comparison-bar-val" id="cmp-trad-train">$0</span>
+            </div>
+            <div class="comparison-bar-track">
+              <div class="comparison-bar-fill-trad" id="cbar-trad-train" style="width:100%"></div>
+            </div>
+          </div>
+          <div class="comparison-bar-row">
+            <div class="comparison-bar-label">
+              <span class="comparison-bar-name">Lost Productivity</span>
+              <span class="comparison-bar-val" id="cmp-trad-prod">$0</span>
+            </div>
+            <div class="comparison-bar-track">
+              <div class="comparison-bar-fill-trad" id="cbar-trad-prod" style="width:80%"></div>
+            </div>
+          </div>
+          <div class="comparison-bar-row">
+            <div class="comparison-bar-label">
+              <span class="comparison-bar-name">Incident Costs</span>
+              <span class="comparison-bar-val" id="cmp-trad-safe">$0</span>
+            </div>
+            <div class="comparison-bar-track">
+              <div class="comparison-bar-fill-trad" id="cbar-trad-safe" style="width:60%"></div>
+            </div>
+          </div>
+          <div class="comparison-total">
+            <span class="comparison-total-label">5yr Total Cost</span>
+            <span class="comparison-total-value trad-val" id="cmp-trad-total">$0</span>
+          </div>
+        </div>
+        <div class="comparison-col">
+          <div class="comparison-col-title">XR Training — 5yr Total (incl. Investment)</div>
+          <div class="comparison-bar-row">
+            <div class="comparison-bar-label">
+              <span class="comparison-bar-name">Reduced Training Costs</span>
+              <span class="comparison-bar-val" id="cmp-xr-train">$0</span>
+            </div>
+            <div class="comparison-bar-track">
+              <div class="comparison-bar-fill-xr" id="cbar-xr-train" style="width:100%"></div>
+            </div>
+          </div>
+          <div class="comparison-bar-row">
+            <div class="comparison-bar-label">
+              <span class="comparison-bar-name">Reduced Lost Productivity</span>
+              <span class="comparison-bar-val" id="cmp-xr-prod">$0</span>
+            </div>
+            <div class="comparison-bar-track">
+              <div class="comparison-bar-fill-xr" id="cbar-xr-prod" style="width:80%"></div>
+            </div>
+          </div>
+          <div class="comparison-bar-row">
+            <div class="comparison-bar-label">
+              <span class="comparison-bar-name">Reduced Incident Costs</span>
+              <span class="comparison-bar-val" id="cmp-xr-safe">$0</span>
+            </div>
+            <div class="comparison-bar-track">
+              <div class="comparison-bar-fill-xr" id="cbar-xr-safe" style="width:60%"></div>
+            </div>
+          </div>
+          <div class="comparison-bar-row" style="margin-bottom:0">
+            <div class="comparison-bar-label">
+              <span class="comparison-bar-name">XR Platform Investment</span>
+              <span class="comparison-bar-val" id="cmp-xr-invest">$0</span>
+            </div>
+            <div class="comparison-bar-track">
+              <div class="comparison-bar-fill-xr" id="cbar-xr-invest" style="width:20%; background: rgb(var(--color-muted) / .3)"></div>
+            </div>
+          </div>
+          <div class="comparison-total">
+            <span class="comparison-total-label">5yr Total Cost</span>
+            <span class="comparison-total-value xr-val" id="cmp-xr-total">$0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5yr savings callout -->
+      <div class="savings-callout">
+        <div>
+          <div class="savings-callout-label">5-Year Net Savings vs Traditional</div>
+        </div>
+        <div class="savings-callout-value" id="callout-5yr">$0</div>
+        <div class="savings-callout-desc" id="callout-desc">Based on your inputs</div>
+      </div>
+
+      <!-- Methodology toggle -->
+      <div style="border: 1px solid rgb(var(--color-border)); margin-top: 32px;">
+        <button class="methodology-toggle" id="method-toggle">
+          <span>Methodology & Sources</span>
+          <span id="method-arrow">+</span>
+        </button>
+        <div class="methodology-panel" id="method-panel">
+          <div class="section-label" style="margin-bottom:8px;">How We Calculate</div>
+          <p style="font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:rgb(var(--color-muted));line-height:1.8;max-width:680px;">
+            All figures are estimates based on validated industry benchmarks and published research.
+            Actual results vary by organisation, implementation quality, and change management maturity.
+            Use these numbers as a directional business case — BSD XR will work with you to build a
+            detailed, organisation-specific analysis.
+          </p>
+          <div class="methodology-grid">
+            <div class="methodology-item">
+              <div class="methodology-item-title">Training Cost Reduction</div>
+              <div class="methodology-item-formula">
+                Employees × Training Cost<br />
+                × <span class="formula-hl">Reduction Rate</span><br /><br />
+                Covers: instructor time, travel,<br />materials, facility, admin overhead
+              </div>
+            </div>
+            <div class="methodology-item">
+              <div class="methodology-item-title">Productivity Recovery</div>
+              <div class="methodology-item-formula">
+                Employees × Training Hours<br />
+                × <span class="formula-hl">Time Reduction Rate</span><br />
+                × Hourly Wage<br /><br />
+                XR reduces time-to-competency<br />by industry benchmark
+              </div>
+            </div>
+            <div class="methodology-item">
+              <div class="methodology-item-title">Safety & Incident Prevention</div>
+              <div class="methodology-item-formula">
+                (Employees ÷ 100) × Incident Rate<br />
+                × <span class="formula-hl">Safety Improvement Rate</span><br />
+                × Incident Cost<br /><br />
+                Includes: medical, legal, investigation,<br />lost productivity, insurance
+              </div>
+            </div>
+          </div>
+          <div class="sources-row">
+            <span class="source-badge">PwC — The Effectiveness of VR in the Enterprise (2020)</span>
+            <span class="source-badge">ATD Research — State of the Industry (2022)</span>
+            <span class="source-badge">NSC — Injury Facts Workplace Safety (2023)</span>
+            <span class="source-badge">IOGP — Safety Performance Indicators (2022)</span>
+            <span class="source-badge">Transport Canada — Railway Safety Report (2022)</span>
+            <span class="source-badge">BWC — Ohio Safety Study (2021)</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ── CTA ──────────────────────────────────────────────────────────── -->
+  <section id="cta">
+    <div class="container">
+      <div class="cta-inner">
+        <div>
+          <div class="section-label">Ready to Build Your Business Case?</div>
+          <h2 class="cta-title">Talk to<br />BSD XR</h2>
+          <p class="cta-desc">
+            This calculator gives you a strong directional number. Our team will build
+            a full, organisation-specific ROI analysis — backed by your actual data,
+            scoped to your environment, and ready to present to leadership.
+          </p>
+          <div class="cta-actions">
+            <a href="https://bsdxr.com/contact" target="_blank" rel="noopener" class="btn btn-primary">
+              Start a Conversation
+            </a>
+            <a href="https://bsdxr.com" target="_blank" rel="noopener" class="btn btn-ghost">
+              View Our Work
+            </a>
+          </div>
+        </div>
+        <div class="cta-stats">
+          <div class="cta-stat-row">
+            <span class="cta-stat-label">Founded</span>
+            <span class="cta-stat-value">2015</span>
+          </div>
+          <div class="cta-stat-row">
+            <span class="cta-stat-label">Specialisation</span>
+            <span class="cta-stat-value">XR / AR / VR / AI</span>
+          </div>
+          <div class="cta-stat-row">
+            <span class="cta-stat-label">Industries Served</span>
+            <span class="cta-stat-value">Aerospace · Construction · Mining · Railway · Manufacturing · Education</span>
+          </div>
+          <div class="cta-stat-row">
+            <span class="cta-stat-label">Location</span>
+            <span class="cta-stat-value">Winnipeg, MB, Canada</span>
+          </div>
+          <div class="cta-stat-row">
+            <span class="cta-stat-label">Contact</span>
+            <span class="cta-stat-value"><a href="mailto:info@bsdxr.com">info@bsdxr.com</a></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Footer ───────────────────────────────────────────────────────── -->
+  <footer>
+    <div class="container">
+      <div class="footer-inner">
+        <span class="footer-text">© 2026 Bit Space Development Ltd. — BSD XR</span>
+        <div class="footer-links">
+          <a href="https://bsdxr.com" target="_blank" rel="noopener">bsdxr.com</a>
+          <a href="https://bsdxr.com/contact" target="_blank" rel="noopener">Contact</a>
+          <a href="mailto:info@bsdxr.com">info@bsdxr.com</a>
+        </div>
+      </div>
+      <div class="footer-disclaimer">
+        This calculator provides estimated projections based on published industry benchmarks and peer-reviewed research.
+        All figures are illustrative and intended for directional business case development only.
+        Actual results depend on implementation quality, workforce profile, change management maturity, and organisational context.
+        BSD XR makes no guarantee of specific outcomes. Contact BSD XR for a custom analysis.
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    /* ══ Data ══════════════════════════════════════════════════════════════ */
+    const INDUSTRIES = {
+      aerospace: {
+        label: 'Aerospace',
+        icon: '✈',
+        desc: 'MRO, simulation, certification',
+        note: 'Benchmarks based on FAA-certified simulation programs and defence contractor training data.',
+        defaults: {
+          employees: 150, wage: 38, hours: 120, traincost: 8500,
+          incrate: 2.5, inccost: 45000, invest: 180000
+        },
+        improvements: { trainRed: 0.45, timeRed: 0.50, safeRed: 0.55 }
+      },
+      construction: {
+        label: 'Construction',
+        icon: '🏗',
+        desc: 'Safety, equipment, trade skills',
+        note: 'Benchmarks based on OSHA safety data and construction industry workforce development studies.',
+        defaults: {
+          employees: 200, wage: 28, hours: 80, traincost: 3200,
+          incrate: 3.8, inccost: 38000, invest: 120000
+        },
+        improvements: { trainRed: 0.38, timeRed: 0.42, safeRed: 0.48 }
+      },
+      manufacturing: {
+        label: 'Manufacturing',
+        icon: '⚙',
+        desc: 'Process, quality, equipment ops',
+        note: 'Benchmarks based on Industry 4.0 XR adoption studies and manufacturing safety incident data.',
+        defaults: {
+          employees: 300, wage: 26, hours: 100, traincost: 4200,
+          incrate: 3.2, inccost: 28000, invest: 160000
+        },
+        improvements: { trainRed: 0.40, timeRed: 0.45, safeRed: 0.50 }
+      },
+      mining: {
+        label: 'Mining',
+        icon: '⛏',
+        desc: 'Safety-critical, hazardous ops',
+        note: 'Benchmarks based on IOGP safety data and extractive industry simulation training research.',
+        defaults: {
+          employees: 120, wage: 42, hours: 150, traincost: 6500,
+          incrate: 4.5, inccost: 65000, invest: 200000
+        },
+        improvements: { trainRed: 0.50, timeRed: 0.55, safeRed: 0.62 }
+      },
+      railway: {
+        label: 'Railway',
+        icon: '🚂',
+        desc: 'Operations, safety compliance',
+        note: 'Benchmarks based on Transport Canada safety reports and rail industry simulation training outcomes.',
+        defaults: {
+          employees: 180, wage: 36, hours: 130, traincost: 5800,
+          incrate: 2.8, inccost: 52000, invest: 190000
+        },
+        improvements: { trainRed: 0.45, timeRed: 0.50, safeRed: 0.55 }
+      },
+      education: {
+        label: 'Education',
+        icon: '🎓',
+        desc: 'Curriculum, skills, engagement',
+        note: 'Benchmarks based on K-12 and post-secondary XR adoption studies and educator professional development data.',
+        defaults: {
+          employees: 250, wage: 24, hours: 60, traincost: 1800,
+          incrate: 1.2, inccost: 12000, invest: 80000
+        },
+        improvements: { trainRed: 0.40, timeRed: 0.45, safeRed: 0.30 }
+      }
+    };
+
+    /* ══ State ═════════════════════════════════════════════════════════════ */
+    let selectedIndustry = 'manufacturing';
+
+    /* ══ Helpers ═══════════════════════════════════════════════════════════ */
+    function fmt(n) {
+      if (Math.abs(n) >= 1e6) return '$' + (n / 1e6).toFixed(1) + 'M';
+      if (Math.abs(n) >= 1e3) return '$' + Math.round(n).toLocaleString('en-CA');
+      return '$' + Math.round(n).toLocaleString('en-CA');
+    }
+    function fmtRaw(n) { return Math.round(n).toLocaleString('en-CA'); }
+    function pct(n) { return Math.round(n * 10) / 10 + '%'; }
+
+    function getVal(id) {
+      return parseFloat(document.getElementById('i-' + id).value) || 0;
+    }
+
+    function setInputs(d) {
+      const pairs = [
+        ['employees', d.employees], ['wage', d.wage], ['hours', d.hours],
+        ['traincost', d.traincost], ['incrate', d.incrate],
+        ['inccost', d.inccost], ['invest', d.invest]
+      ];
+      pairs.forEach(([key, val]) => {
+        document.getElementById('i-' + key).value = val;
+        const sl = document.getElementById('s-' + key);
+        if (sl) sl.value = Math.min(val, parseFloat(sl.max));
+      });
+    }
+
+    /* ══ Industry UI ════════════════════════════════════════════════════════ */
+    function renderIndustries() {
+      const grid = document.getElementById('industry-grid');
+      grid.innerHTML = Object.entries(INDUSTRIES).map(([key, ind]) => `
+        <button class="industry-btn ${key === selectedIndustry ? 'active' : ''}"
+                data-industry="${key}" onclick="selectIndustry('${key}')">
+          <span class="industry-icon">${ind.icon}</span>
+          <span class="industry-name">${ind.label}</span>
+          <span class="industry-desc">${ind.desc}</span>
+        </button>
+      `).join('');
+    }
+
+    function selectIndustry(key) {
+      selectedIndustry = key;
+      document.querySelectorAll('.industry-btn').forEach(b => b.classList.remove('active'));
+      document.querySelector(`[data-industry="${key}"]`).classList.add('active');
+      document.getElementById('industry-note').textContent = INDUSTRIES[key].note;
+      setInputs(INDUSTRIES[key].defaults);
+      renderBadges();
+      calculate();
+    }
+
+    function renderBadges() {
+      const imp = INDUSTRIES[selectedIndustry].improvements;
+      document.getElementById('improvement-badges').innerHTML = `
+        <span class="improvement-badge">↓ ${Math.round(imp.trainRed * 100)}% Training Cost</span>
+        <span class="improvement-badge">↓ ${Math.round(imp.timeRed * 100)}% Time to Competency</span>
+        <span class="improvement-badge">↓ ${Math.round(imp.safeRed * 100)}% Incident Rate</span>
+        <span style="font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:rgb(var(--color-muted));align-self:center;">
+          Industry benchmarks — ${INDUSTRIES[selectedIndustry].label}
+        </span>
+      `;
+    }
+
+    /* ══ Slider sync ════════════════════════════════════════════════════════ */
+    function wireSlider(key) {
+      const sl = document.getElementById('s-' + key);
+      const inp = document.getElementById('i-' + key);
+      if (!sl || !inp) return;
+      sl.addEventListener('input', () => { inp.value = sl.value; calculate(); });
+      inp.addEventListener('input', () => {
+        sl.value = Math.min(parseFloat(inp.value) || 0, parseFloat(sl.max));
+        calculate();
+      });
+    }
+
+    ['employees','wage','hours','traincost','incrate','inccost','invest']
+      .forEach(wireSlider);
+
+    /* ══ Calculate ══════════════════════════════════════════════════════════ */
+    function calculate() {
+      const imp = INDUSTRIES[selectedIndustry].improvements;
+
+      const employees  = getVal('employees');
+      const wage       = getVal('wage');
+      const hours      = getVal('hours');
+      const traincost  = getVal('traincost');
+      const incrate    = getVal('incrate');
+      const inccost    = getVal('inccost');
+      const invest     = getVal('invest');
+
+      /* Annual savings */
+      const trainSave  = employees * traincost * imp.trainRed;
+      const prodSave   = employees * hours * imp.timeRed * wage;
+      const safeSave   = (employees / 100) * incrate * imp.safeRed * inccost;
+      const total      = trainSave + prodSave + safeSave;
+
+      /* ROI */
+      const roi        = invest > 0 ? ((total - invest) / invest) * 100 : 0;
+      const payback    = total > 0 ? (invest / total) * 12 : 0;
+
+      /* 5-year projection */
+      const years = [];
+      for (let y = 1; y <= 5; y++) {
+        const cumulative = total * y;
+        const net        = cumulative - invest;
+        years.push({ year: y, annual: total, cumulative, net });
+      }
+
+      /* 5yr comparison */
+      const tradTrain5 = employees * traincost * 5;
+      const tradProd5  = employees * hours * wage * 5;
+      const tradSafe5  = (employees / 100) * incrate * inccost * 5;
+      const tradTotal5 = tradTrain5 + tradProd5 + tradSafe5;
+
+      const xrTrain5   = tradTrain5 * (1 - imp.trainRed);
+      const xrProd5    = tradProd5  * (1 - imp.timeRed);
+      const xrSafe5    = tradSafe5  * (1 - imp.safeRed);
+      const xrTotal5   = xrTrain5 + xrProd5 + xrSafe5 + invest;
+
+      const save5yr    = tradTotal5 - xrTotal5;
+
+      updateUI({
+        trainSave, prodSave, safeSave, total,
+        roi, payback, years,
+        tradTrain5, tradProd5, tradSafe5, tradTotal5,
+        xrTrain5, xrProd5, xrSafe5, invest, xrTotal5,
+        save5yr
+      });
+    }
+
+    /* ══ Update UI ══════════════════════════════════════════════════════════ */
+    function updateUI(r) {
+      /* headline */
+      animVal('m-total',   fmt(r.total),  'metric-value');
+      animVal('m-roi',     (r.roi >= 0 ? '+' : '') + Math.round(r.roi) + '%', 'metric-value accent-col');
+      animVal('m-payback', r.payback < 1 ? '< 1 mo' : (Math.round(r.payback * 10) / 10) + ' mo', 'metric-value neutral');
+
+      /* breakdown */
+      const mx = Math.max(r.trainSave, r.prodSave, r.safeSave, 1);
+      set('bd-train',     fmt(r.trainSave));
+      set('bd-prod',      fmt(r.prodSave));
+      set('bd-safe',      fmt(r.safeSave));
+      set('bd-total',     fmt(r.total));
+
+      const t = r.total || 1;
+      set('bd-train-pct', Math.round((r.trainSave / t) * 100) + '% of total');
+      set('bd-prod-pct',  Math.round((r.prodSave  / t) * 100) + '% of total');
+      set('bd-safe-pct',  Math.round((r.safeSave  / t) * 100) + '% of total');
+
+      setBar('bar-train', r.trainSave / mx * 100);
+      setBar('bar-prod',  r.prodSave  / mx * 100);
+      setBar('bar-safe',  r.safeSave  / mx * 100);
+
+      /* projection */
+      const rowsEl = document.getElementById('projection-rows');
+      rowsEl.innerHTML = r.years.map(y => `
+        <div class="projection-row">
+          <div class="proj-year">Year ${y.year}</div>
+          <div class="proj-cell">${fmt(y.annual)}</div>
+          <div class="proj-cell">${fmt(y.cumulative)}</div>
+          <div class="proj-cell ${y.net >= 0 ? 'positive' : 'negative'}">
+            ${y.net >= 0 ? '+' : ''}${fmt(y.net)}
+          </div>
+        </div>
+      `).join('');
+
+      /* comparison bars */
+      const compMax = Math.max(r.tradTrain5, r.tradProd5, r.tradSafe5, r.xrTrain5, r.xrProd5, r.xrSafe5, 1);
+      set('cmp-trad-train', fmt(r.tradTrain5));
+      set('cmp-trad-prod',  fmt(r.tradProd5));
+      set('cmp-trad-safe',  fmt(r.tradSafe5));
+      set('cmp-trad-total', fmt(r.tradTotal5));
+      set('cmp-xr-train',   fmt(r.xrTrain5));
+      set('cmp-xr-prod',    fmt(r.xrProd5));
+      set('cmp-xr-safe',    fmt(r.xrSafe5));
+      set('cmp-xr-invest',  fmt(r.invest));
+      set('cmp-xr-total',   fmt(r.xrTotal5));
+
+      setBar('cbar-trad-train', r.tradTrain5 / compMax * 100);
+      setBar('cbar-trad-prod',  r.tradProd5  / compMax * 100);
+      setBar('cbar-trad-safe',  r.tradSafe5  / compMax * 100);
+      setBar('cbar-xr-train',   r.xrTrain5   / compMax * 100);
+      setBar('cbar-xr-prod',    r.xrProd5    / compMax * 100);
+      setBar('cbar-xr-safe',    r.xrSafe5    / compMax * 100);
+      setBar('cbar-xr-invest',  r.invest     / compMax * 100);
+
+      /* callout */
+      set('callout-5yr', r.save5yr >= 0 ? fmt(r.save5yr) : '-' + fmt(Math.abs(r.save5yr)));
+      document.getElementById('callout-5yr').style.color = r.save5yr >= 0 ? '#4ade80' : 'rgb(var(--color-muted))';
+      set('callout-desc', `Over 5 years vs traditional training · ${INDUSTRIES[selectedIndustry].label}`);
+    }
+
+    function set(id, text) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = text;
+    }
+    function setBar(id, pct) {
+      const el = document.getElementById(id);
+      if (el) el.style.width = Math.max(0, Math.min(100, pct)) + '%';
+    }
+    function animVal(id, text, className) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = text;
+      if (className) {
+        el.className = 'metric-value ' + className.replace('metric-value', '').trim();
+      }
+    }
+
+    /* ══ Methodology toggle ════════════════════════════════════════════════ */
+    document.getElementById('method-toggle').addEventListener('click', () => {
+      const panel = document.getElementById('method-panel');
+      const arrow = document.getElementById('method-arrow');
+      const open  = panel.classList.toggle('open');
+      arrow.textContent = open ? '−' : '+';
+    });
+
+    /* ══ Theme toggle ══════════════════════════════════════════════════════ */
+    const themeBtn = document.getElementById('theme-btn');
+    const navLogo  = document.getElementById('nav-logo');
+
+    function applyTheme(dark) {
+      if (dark) {
+        document.documentElement.classList.remove('light');
+        themeBtn.textContent = '◑ Light';
+        navLogo.src = 'branding/logo-dark.png';
+        localStorage.setItem('bsdxr-theme', 'dark');
+      } else {
+        document.documentElement.classList.add('light');
+        themeBtn.textContent = '◐ Dark';
+        navLogo.src = 'branding/logo-light.png';
+        localStorage.setItem('bsdxr-theme', 'light');
+      }
+    }
+
+    themeBtn.addEventListener('click', () => {
+      applyTheme(document.documentElement.classList.contains('light'));
+    });
+
+    (function initTheme() {
+      const isLight = document.documentElement.classList.contains('light');
+      themeBtn.textContent = isLight ? '◐ Dark' : '◑ Light';
+      navLogo.src = isLight ? 'branding/logo-light.png' : 'branding/logo-dark.png';
+    })();
+
+    /* ══ Init ══════════════════════════════════════════════════════════════ */
+    renderIndustries();
+    document.getElementById('industry-note').textContent = INDUSTRIES[selectedIndustry].note;
+    renderBadges();
+    calculate();
+  </script>
+</body>
+</html>
