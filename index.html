@@ -790,9 +790,9 @@
       margin-bottom: 16px;
     }
     .cta-desc {
-      font-size: 11px;
+      font-size: 13px;
       color: rgb(var(--color-muted));
-      letter-spacing: .08em;
+      letter-spacing: .06em;
       text-transform: uppercase;
       line-height: 1.8;
       margin-bottom: 28px;
@@ -800,8 +800,8 @@
     .cta-actions { display: flex; gap: 10px; flex-wrap: wrap; }
     .btn {
       font-family: 'Space Mono', monospace;
-      font-size: 10px;
-      letter-spacing: .18em;
+      font-size: 12px;
+      letter-spacing: .16em;
       text-transform: uppercase;
       padding: 10px 20px;
       border: 1px solid;
@@ -844,15 +844,15 @@
       margin-bottom: 1px;
     }
     .cta-stat-label {
-      font-size: 9px;
-      letter-spacing: .18em;
+      font-size: 12px;
+      letter-spacing: .16em;
       text-transform: uppercase;
       color: rgb(var(--color-muted));
     }
     .cta-stat-value {
       font-size: 13px;
       font-weight: 700;
-      letter-spacing: .1em;
+      letter-spacing: .08em;
       text-transform: uppercase;
       color: rgb(var(--color-text));
     }
@@ -870,8 +870,8 @@
       gap: 12px;
     }
     .footer-text {
-      font-size: 9px;
-      letter-spacing: .18em;
+      font-size: 11px;
+      letter-spacing: .16em;
       text-transform: uppercase;
       color: rgb(var(--color-muted));
     }
@@ -880,8 +880,8 @@
       gap: 20px;
     }
     .footer-links a {
-      font-size: 9px;
-      letter-spacing: .16em;
+      font-size: 11px;
+      letter-spacing: .14em;
       text-transform: uppercase;
       color: rgb(var(--color-muted));
       text-decoration: none;
@@ -890,8 +890,8 @@
     .footer-links a:hover { color: rgb(var(--color-text)); }
     .footer-disclaimer {
       width: 100%;
-      font-size: 8px;
-      letter-spacing: .1em;
+      font-size: 11px;
+      letter-spacing: .08em;
       text-transform: uppercase;
       color: rgb(var(--color-muted) / .6);
       line-height: 1.7;
@@ -1164,7 +1164,7 @@
           <div class="breakdown-icon">📚</div>
           <div>
             <div class="breakdown-name">Training Cost Reduction</div>
-            <div class="breakdown-name muted-text" style="margin-top:2px; font-size:8px;" id="bd-train-pct"></div>
+            <div class="breakdown-name muted-text" style="margin-top:2px;" id="bd-train-pct"></div>
           </div>
           <div class="breakdown-bar-wrap">
             <div class="breakdown-bar-fill" id="bar-train" style="width:0%"></div>
@@ -1175,7 +1175,7 @@
           <div class="breakdown-icon">⚡</div>
           <div>
             <div class="breakdown-name">Productivity Recovery</div>
-            <div class="breakdown-name muted-text" style="margin-top:2px; font-size:8px;" id="bd-prod-pct"></div>
+            <div class="breakdown-name muted-text" style="margin-top:2px;" id="bd-prod-pct"></div>
           </div>
           <div class="breakdown-bar-wrap">
             <div class="breakdown-bar-fill" id="bar-prod" style="width:0%"></div>
@@ -1186,7 +1186,7 @@
           <div class="breakdown-icon">🛡</div>
           <div>
             <div class="breakdown-name">Safety & Incident Prevention</div>
-            <div class="breakdown-name muted-text" style="margin-top:2px; font-size:8px;" id="bd-safe-pct"></div>
+            <div class="breakdown-name muted-text" style="margin-top:2px;" id="bd-safe-pct"></div>
           </div>
           <div class="breakdown-bar-wrap">
             <div class="breakdown-bar-fill" id="bar-safe" style="width:0%"></div>
@@ -1320,7 +1320,7 @@
         </button>
         <div class="methodology-panel" id="method-panel">
           <div class="section-label" style="margin-bottom:8px;">How We Calculate</div>
-          <p style="font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:rgb(var(--color-muted));line-height:1.8;max-width:680px;">
+          <p style="font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:rgb(var(--color-muted));line-height:1.8;max-width:680px;">
             All figures are estimates based on validated industry benchmarks and published research.
             Actual results vary by organisation, implementation quality, and change management maturity.
             Use these numbers as a directional business case — BSD XR will work with you to build a
@@ -1564,7 +1564,7 @@
         <span class="improvement-badge">↓ ${Math.round(imp.trainRed * 100)}% Training Cost</span>
         <span class="improvement-badge">↓ ${Math.round(imp.timeRed * 100)}% Time to Competency</span>
         <span class="improvement-badge">↓ ${Math.round(imp.safeRed * 100)}% Incident Rate</span>
-        <span style="font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:rgb(var(--color-muted));align-self:center;">
+        <span style="font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:rgb(var(--color-muted));align-self:center;">
           Industry benchmarks — ${INDUSTRIES[selectedIndustry].label}
         </span>
       `;
